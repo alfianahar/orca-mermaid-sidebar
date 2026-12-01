@@ -34,9 +34,11 @@ async function draw(sources: string[]): Promise<void> {
   const figures = document.createDocumentFragment()
   const renderer = globalThis.mermaid
   const dark = document.documentElement.classList.contains('dark')
-  const background = dark ? '#222332' : '#eeedf6'
-  const textColor = dark ? '#fbfaf5' : '#1d1d28'
-  const lineColor = dark ? '#ece9ff' : '#343347'
+  const palette = getComputedStyle(document.documentElement)
+  const color = (token: string) => palette.getPropertyValue(token).trim()
+  const background = color('--sheet')
+  const textColor = color('--ink')
+  const lineColor = color('--edge')
   renderer?.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
@@ -46,11 +48,14 @@ async function draw(sources: string[]): Promise<void> {
     suppressErrorRendering: true,
     theme: 'base',
     look: 'classic',
+    themeCSS: `.node > polygon { fill: ${color('--accent-wash')}; stroke: ${color('--accent')}; }`,
     themeVariables: {
       darkMode: dark,
       fontFamily: 'system-ui, sans-serif',
-      primaryColor: dark ? '#2d2c40' : '#f7f6ef',
-      primaryBorderColor: dark ? '#c7c2ff' : '#343347',
+      background,
+      textColor,
+      primaryColor: color('--node'),
+      primaryBorderColor: color('--line'),
       primaryTextColor: textColor,
       lineColor,
       edgeLabelBackground: background,
@@ -67,7 +72,7 @@ async function draw(sources: string[]): Promise<void> {
         yAxisTickColor: lineColor,
         xAxisLineColor: lineColor,
         yAxisLineColor: lineColor,
-        plotColorPalette: dark ? '#c7c2ff, #87d2c2, #f0b894' : '#5454a2, #2a756d, #9a4d30'
+        plotColorPalette: `${color('--accent')}, ${dark ? '#87d2c2, #f0b894' : '#2a756d, #9a4d30'}`
       }
     }
   })

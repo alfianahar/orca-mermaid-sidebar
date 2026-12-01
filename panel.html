@@ -7,23 +7,32 @@
   <style>
     :root {
       color-scheme: light;
-      --paper: #f7f6ef;
-      --ink: #1d1d28;
-      --line: #858496;
-      --stage: #eeedf6;
-      --accent: #cecbff;
-      --accent-ink: #1d1d28;
-      --muted: #504e60;
-      --target: 34px;
+      --paper: #f7f7f3;
+      --sheet: #fff;
+      --ink: #242433;
+      --muted: #57596a;
+      --line: #878999;
+      --divider: #dadce5;
+      --accent: #5e50bd;
+      --accent-wash: #eeebfb;
+      --grid-dot: #dfe0e9;
+      --node: #f6f6fb;
+      --edge: #606478;
+      --target: 32px;
     }
     :root.dark {
       color-scheme: dark;
-      --paper: #191a24;
-      --ink: #fbfaf5;
-      --line: #737485;
-      --stage: #222332;
-      --accent: #c7c2ff;
-      --muted: #cbc8da;
+      --paper: #16171d;
+      --sheet: #1d202a;
+      --ink: #eef0f7;
+      --muted: #b1b5c5;
+      --line: #6b7083;
+      --divider: #383c4c;
+      --accent: #b5a9ff;
+      --accent-wash: #33304d;
+      --grid-dot: #2b2f3d;
+      --node: #252936;
+      --edge: #a1a8bf;
     }
     @media (pointer: coarse) { :root { --target: 44px; } }
     *, *::before, *::after { box-sizing: border-box; }
@@ -34,66 +43,92 @@
       font: 0.875rem/1.45 var(--orca-font-sans, system-ui, sans-serif);
       overflow-wrap: break-word;
     }
-    main { padding: 14px; }
-    h1 { margin: 0 0 12px; font-size: 1.4rem; line-height: 1.2; letter-spacing: -0.02em; }
-    .panel-header { padding-block-end: 12px; border-block-end: 1px solid var(--line); }
+    main { padding: 14px; container: mermaid-panel / inline-size; }
+    h1 {
+      margin: 0;
+      font: 600 1.5rem/1.15 Charter, Georgia, serif;
+      letter-spacing: -0.025em;
+    }
+    .panel-header { padding-block-end: 11px; border-block-end: 1px solid var(--divider); }
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+      margin-block-end: 10px;
+    }
+    .toolbar {
+      display: grid;
+      gap: 7px;
+      max-inline-size: 52rem;
+    }
     .controls {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
-      gap: 8px;
-      margin-bottom: 10px;
-      max-inline-size: 40rem;
+      gap: 7px;
     }
     .view-controls {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
-      align-items: end;
-      gap: 8px;
-      max-inline-size: 40rem;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
     }
-    label { display: block; font-weight: 650; margin-bottom: 3px; }
+    @container mermaid-panel (min-width: 42rem) {
+      .toolbar { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    }
+    .visually-hidden {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     select, button {
       min-block-size: var(--target);
       min-inline-size: 0;
       border: 1px solid var(--line);
-      border-radius: 7px;
-      padding: 4px 8px;
-      background: var(--paper);
+      border-radius: 6px;
+      padding: 4px 9px;
+      background: var(--sheet);
       color: var(--ink);
       font: inherit;
       text-overflow: ellipsis;
     }
-    select { width: 100%; }
-    button { cursor: pointer; font-weight: 650; }
+    select { inline-size: 100%; }
+    button { cursor: pointer; font-weight: 600; }
     button:disabled { color: var(--muted); cursor: default; }
-    button:enabled:hover, #refresh { color: var(--accent-ink); background: var(--accent); }
+    #export { border-color: transparent; background: transparent; color: var(--accent); }
+    #export:disabled { color: var(--muted); }
+    button:enabled:hover, #export:enabled:hover { background: var(--accent-wash); }
     :is(button, select, summary, .diagram-viewport):focus-visible {
-      outline: 2px solid var(--ink);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
-    #status, #export-status { color: var(--muted); margin: 9px 0 0; }
+    #status, #export-status { color: var(--muted); margin: 9px 0 0; font-size: 0.8125rem; }
     #status:empty, #export-status:empty { margin: 0; }
     #diagrams {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
       gap: 14px;
-      margin-top: 12px;
+      margin-block-start: 10px;
     }
     figure {
       min-inline-size: 0;
       align-self: start;
       margin: 0;
-      border: 1px solid var(--line);
-      border-radius: 10px;
+      border: 1px solid var(--divider);
+      border-radius: 11px;
+      background: var(--sheet);
     }
     .diagram-viewport {
       overflow: auto;
       max-block-size: min(65vh, 38rem);
-      padding: 12px;
-      background: var(--stage);
-      border-start-start-radius: 9px;
-      border-start-end-radius: 9px;
+      padding: 16px;
+      background: var(--sheet) radial-gradient(var(--grid-dot) 0.75px, transparent 0.75px) 0 0 / 16px 16px;
+      border-start-start-radius: 10px;
+      border-start-end-radius: 10px;
     }
     .diagram-viewport img {
       display: block;
@@ -103,8 +138,8 @@
     }
     main[data-fit] .diagram-viewport { max-block-size: none; }
     main[data-fit] .diagram-viewport img { max-inline-size: 100%; }
-    figcaption, .render-error { margin: 0; padding: 8px 10px; }
-    figcaption { border-top: 1px solid var(--line); }
+    figcaption, .render-error { margin: 0; padding: 7px 11px; }
+    figcaption { border-block-start: 1px solid var(--divider); color: var(--muted); font-size: 0.8125rem; }
     summary { cursor: pointer; min-block-size: 24px; }
     pre {
       margin: 8px 0 0;
@@ -117,25 +152,24 @@
 <body>
   <main data-fit>
     <header class="panel-header">
-      <h1>Mermaid diagrams</h1>
-      <div class="controls">
-        <div>
-          <label for="session">Terminal session</label>
-          <select id="session"><option value="">Follow active terminal</option></select>
-        </div>
-        <button type="button" id="refresh">Refresh</button>
+      <div class="masthead">
+        <h1>Mermaid diagrams</h1>
+        <button type="button" id="export" disabled>Save Markdown</button>
       </div>
-      <div class="view-controls">
-        <div>
-          <label for="orientation">Flowchart layout</label>
+      <div class="toolbar">
+        <div class="controls">
+          <label class="visually-hidden" for="session">Terminal session</label>
+          <select id="session"><option value="">Follow active terminal</option></select>
+          <button type="button" id="refresh">Refresh</button>
+        </div>
+        <div class="view-controls">
+          <label class="visually-hidden" for="orientation">Flowchart layout</label>
           <select id="orientation">
-            <option value="">Original</option>
+            <option value="">Original layout</option>
             <option value="TD">Top to bottom</option>
             <option value="LR">Left to right</option>
           </select>
-        </div>
-        <div>
-          <label for="zoom">Diagram zoom</label>
+          <label class="visually-hidden" for="zoom">Diagram zoom</label>
           <select id="zoom">
             <option value="">Fit panel</option>
             <option value="1">100%</option>
@@ -144,7 +178,6 @@
             <option value="2">200%</option>
           </select>
         </div>
-        <button type="button" id="export" disabled>Save Markdown</button>
       </div>
     </header>
     <p id="export-status" role="status"></p>
