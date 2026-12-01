@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "mermaid-sidebar",
   "name": "Mermaid Sidebar",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Follow Codex and Claude Code terminal sessions and preview Mermaid diagrams with layout, zoom, and Markdown export.",
   "author": { "name": "alfianahar", "url": "https://github.com/alfianahar" },
   "repository": "https://github.com/alfianahar/orca-mermaid-sidebar",
@@ -17,6 +17,21 @@
       "path": "media/preview.png",
       "alt": "The Mermaid Sidebar with terminal selection, flowchart layout and zoom controls",
       "theme": "dark"
+    },
+    {
+      "path": "media/timing.png",
+      "alt": "A Gantt chart showing the timing of request processing across a gateway, worker and storage service",
+      "theme": "dark"
+    },
+    {
+      "path": "media/latency.png",
+      "alt": "A line chart showing response time over six seconds in dark mode",
+      "theme": "dark"
+    },
+    {
+      "path": "media/sequence.png",
+      "alt": "A sequence diagram showing a job being submitted, queued and completed",
+      "theme": "light"
     }
   ],
   "engines": {
@@ -24,7 +39,7 @@
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
-  "main": "src/worker.mjs",
+  "main": "src/worker.mts",
   "contributes": {
     "panels": [
       {

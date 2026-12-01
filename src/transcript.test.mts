@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { diagramsFromMarkdown, diagramsFromTerminal, latestDiagrams, workspaceSessions } from './transcript.mjs'
+import { diagramsFromMarkdown, diagramsFromTerminal, latestDiagrams, workspaceSessions } from './transcript.mts'
 
 test('extracts complete Mermaid fences without reading examples inside other code blocks', () => {
   const markdown = [
@@ -16,8 +16,8 @@ test('extracts complete Mermaid fences without reading examples inside other cod
 })
 
 test('keeps the newest assistant reply with a diagram', () => {
-  const entry = (role, text, kind = 'message') => ({ kind, role, text })
-  const fence = (text) => '```mermaid\n' + text + '\n```'
+  const entry = (role: string, text: string, kind = 'message') => ({ kind, role, text })
+  const fence = (text: string) => '```mermaid\n' + text + '\n```'
   assert.deepEqual(latestDiagrams([
     entry('assistant', fence('older')),
     entry('assistant', fence('newest') + '\n\n' + fence('second')),

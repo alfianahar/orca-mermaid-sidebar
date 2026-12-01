@@ -1,30 +1,42 @@
-import { diagramMarkdown, orientDiagram } from './view-options.mjs'
+import { diagramMarkdown, orientDiagram } from './view-options.mts'
+import type { Preview } from './contracts.mts'
 
-const main = document.querySelector('main')
-const session = document.querySelector('#session')
-const orientation = document.querySelector('#orientation')
-const zoom = document.querySelector('#zoom')
-const exportButton = document.querySelector('#export')
-const exportStatus = document.querySelector('#export-status')
-const status = document.querySelector('#status')
-const diagrams = document.querySelector('#diagrams')
+declare global {
+  var mermaid: {
+    initialize(config: Record<string, unknown>): void
+    render(id: string, source: string): Promise<{ svg: string }>
+  } | undefined
+}
+
+const main = document.querySelector('main')!
+const session = document.querySelector<HTMLSelectElement>('#session')!
+const orientation = document.querySelector<HTMLSelectElement>('#orientation')!
+const zoom = document.querySelector<HTMLSelectElement>('#zoom')!
+const exportButton = document.querySelector<HTMLButtonElement>('#export')!
+const exportStatus = document.querySelector('#export-status')!
+const status = document.querySelector('#status')!
+const diagrams = document.querySelector('#diagrams')!
+const emptyPreview: Preview = { workspaceId: null, activePanes: [], sessions: [], selectedId: null, diagrams: [], working: false }
 let preferredSession = ''
-let workspaceId
-let request
-let refreshTimer
-let visiblePreview = { selectedId: null, diagrams: [] }
+let workspaceId: string | null | undefined
+let request: AbortController | undefined
+let refreshTimer: number | undefined
+let visiblePreview = emptyPreview
 let drawVersion = 0
 let imageId = 0
 
-function showStatus(message) {
+function showStatus(message: string): void {
   if (status.textContent !== message) status.textContent = message
 }
 
-async function draw(sources) {
+async function draw(sources: string[]): Promise<void> {
   const version = ++drawVersion
   const figures = document.createDocumentFragment()
   const renderer = globalThis.mermaid
   const dark = document.documentElement.classList.contains('dark')
+  const background = dark ? '#222332' : '#eeedf6'
+  const textColor = dark ? '#fbfaf5' : '#1d1d28'
+  const lineColor = dark ? '#ece9ff' : '#343347'
   renderer?.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
@@ -39,9 +51,24 @@ async function draw(sources) {
       fontFamily: 'system-ui, sans-serif',
       primaryColor: dark ? '#2d2c40' : '#f7f6ef',
       primaryBorderColor: dark ? '#c7c2ff' : '#343347',
-      primaryTextColor: dark ? '#fbfaf5' : '#1d1d28',
-      lineColor: dark ? '#ece9ff' : '#343347',
-      edgeLabelBackground: dark ? '#222332' : '#eeedf6'
+      primaryTextColor: textColor,
+      lineColor,
+      edgeLabelBackground: background,
+      xyChart: {
+        backgroundColor: background,
+        titleColor: textColor,
+        dataLabelColor: textColor,
+        legendTextColor: textColor,
+        xAxisLabelColor: textColor,
+        yAxisLabelColor: textColor,
+        xAxisTitleColor: textColor,
+        yAxisTitleColor: textColor,
+        xAxisTickColor: lineColor,
+        yAxisTickColor: lineColor,
+        xAxisLineColor: lineColor,
+        yAxisLineColor: lineColor,
+        plotColorPalette: dark ? '#c7c2ff, #87d2c2, #f0b894' : '#5454a2, #2a756d, #9a4d30'
+      }
     }
   })
 
@@ -89,7 +116,7 @@ async function draw(sources) {
   if (version === drawVersion) diagrams.replaceChildren(figures)
 }
 
-function showPreview(preview) {
+function showPreview(preview: Preview): void {
   session.replaceChildren(
     new Option('Follow active terminal', ''),
     ...preview.sessions.map(({ id, label }) => new Option(label, id))
@@ -119,8 +146,8 @@ function showPreview(preview) {
   }
 }
 
-async function refresh(focusOnly = false) {
-  clearTimeout(refreshTimer)
+async function refresh(focusOnly = false): Promise<void> {
+  window.clearTimeout(refreshTimer)
   refreshTimer = undefined
   request?.abort()
   const next = new AbortController()
@@ -137,7 +164,7 @@ async function refresh(focusOnly = false) {
     if (next.signal.aborted || !preview) return
     showPreview(preview)
   } catch (error) {
-    if (!next.signal.aborted) showStatus(error.message || 'Could not load terminal replies.')
+    if (!next.signal.aborted) showStatus(error instanceof Error ? error.message : 'Could not load terminal replies.')
   } finally {
     if (request === next) request = undefined
   }
@@ -147,7 +174,7 @@ session.addEventListener('change', () => {
   preferredSession = session.value
   void refresh()
 })
-document.querySelector('#refresh').addEventListener('click', () => void refresh())
+document.querySelector('#refresh')!.addEventListener('click', () => void refresh())
 orientation.addEventListener('change', () => void draw(visiblePreview.diagrams))
 zoom.addEventListener('change', () => {
   main.toggleAttribute('data-fit', !zoom.value)
@@ -156,12 +183,13 @@ zoom.addEventListener('change', () => {
 exportButton.addEventListener('click', async () => {
   try {
     const sources = visiblePreview.diagrams.map((source) => orientDiagram(source, orientation.value))
-    const result = await orca.files.saveAs({
+    const result = await orca.files?.saveAs({
       suggestedName: 'mermaid-diagrams.md',
       mimeType: 'text/markdown',
       data: diagramMarkdown(sources)
     })
-    if (result.status === 'saved') exportStatus.textContent = 'Markdown saved.'
+    if (result?.status === 'saved') exportStatus.textContent = 'Markdown saved.'
+    if (!result) exportStatus.textContent = 'Saving Markdown requires Orca Desktop.'
   } catch {
     exportStatus.textContent = 'Could not save the Markdown file.'
   }
@@ -174,7 +202,7 @@ orca.on('workspace.changed', ({ context }) => {
     exportButton.disabled = true
     diagrams.replaceChildren()
     drawVersion++
-    visiblePreview = { selectedId: null, diagrams: [] }
+    visiblePreview = emptyPreview
   }
   void refresh()
 })
@@ -183,8 +211,8 @@ orca.on('agent.status.changed', (event) => {
   if (preferredSession && event.paneKey !== preferredSession) return
   if (!preferredSession && currentWorkspace && event.workspaceId !== currentWorkspace && event.workspaceListId !== currentWorkspace) return
   if ((event.mainAgent?.state ?? event.state) !== 'done') return
-  clearTimeout(refreshTimer)
-  refreshTimer = setTimeout(() => void refresh(), 750)
+  window.clearTimeout(refreshTimer)
+  refreshTimer = window.setTimeout(() => void refresh(), 750)
 })
 orca.on('theme', () => void draw(visiblePreview.diagrams))
 // shortcut: the host has no terminal focus event, check the visible layout while following.

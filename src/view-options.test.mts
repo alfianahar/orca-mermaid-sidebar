@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activePaneKeys, followActiveAgent } from './terminal-layout.mjs'
-import { diagramsFromMarkdown } from './transcript.mjs'
-import { diagramMarkdown, orientDiagram } from './view-options.mjs'
+import { activePaneKeys, followActiveAgent } from './terminal-layout.mts'
+import { diagramsFromMarkdown } from './transcript.mts'
+import { diagramMarkdown, orientDiagram } from './view-options.mts'
 
 test('follows a changed active tab, retains an unchanged split, and matches the active leaf', () => {
-  const group = (tabId, activeLeafId) => ({ type: 'group', activeTabId: tabId, tabs: [{ tabId, activeLeafId }] })
+  const group = (tabId: string, activeLeafId: string) => ({ type: 'group' as const, activeTabId: tabId, tabs: [{ tabId, activeLeafId }] })
   const before = activePaneKeys({ type: 'split', first: group('a', 'left'), second: group('b', 'right') })
   const after = activePaneKeys({ type: 'split', first: group('a', 'left'), second: group('c', 'right') })
   assert.deepEqual(before, ['a:left', 'b:right'])

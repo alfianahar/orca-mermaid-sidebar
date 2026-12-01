@@ -1,0 +1,12 @@
+{
+  "name": "orca-mermaid-sidebar",
+  "private": true,
+  "scripts": {
+    "test": "node --test src/*.test.mts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

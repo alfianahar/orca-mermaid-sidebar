@@ -1,9 +1,28 @@
 const maxDiagramLength = 16_000
 const maxDiagrams = 8
 
-export function diagramsFromMarkdown(markdown) {
+export type TranscriptEntry = { kind: string; role?: string; text?: string }
+export type TerminalScreen = {
+  source?: string
+  tail: string[]
+  tailRows?: { wrapped?: boolean; trailingSpaces?: number }[]
+}
+export type TerminalAgent = {
+  kind: string
+  agent: string
+  state?: string
+  paneKey?: string | null
+  orcaSessionId?: string | null
+  worktreeId?: string | null
+  workspace?: string
+  title?: string | null
+  updatedAt?: number
+}
+export type WorkspaceAgent = TerminalAgent & { worktreeId: string }
+
+export function diagramsFromMarkdown(markdown: string): string[] {
   const diagrams = []
-  let fence
+  let fence: { ticks: string; mermaid: boolean } | undefined
   let start = 0
   let offset = 0
 
@@ -30,7 +49,7 @@ export function diagramsFromMarkdown(markdown) {
   return diagrams
 }
 
-export function latestDiagrams(entries) {
+export function latestDiagrams(entries: TranscriptEntry[]): string[] {
   for (const entry of entries.toReversed()) {
     if (entry.kind !== 'message' || entry.role !== 'assistant' || typeof entry.text !== 'string') continue
     const diagrams = diagramsFromMarkdown(entry.text)
@@ -39,21 +58,21 @@ export function latestDiagrams(entries) {
   return []
 }
 
-export function workspaceSessions(agents, workspaceId) {
-  return agents.filter((agent) =>
+export function workspaceSessions(agents: TerminalAgent[], workspaceId: string | null): WorkspaceAgent[] {
+  return agents.filter((agent): agent is WorkspaceAgent =>
     agent.kind === 'terminal' &&
     (agent.agent === 'codex' || agent.agent === 'claude') &&
-    (agent.paneKey || agent.orcaSessionId) &&
+    Boolean(agent.paneKey || agent.orcaSessionId) &&
     typeof agent.worktreeId === 'string' &&
     (!workspaceId || agent.worktreeId === workspaceId || `folder:${agent.worktreeId}` === workspaceId)
-  ).sort((a, b) => b.updatedAt - a.updatedAt)
+  ).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
 }
 
-export function diagramsFromTerminal({ tail, tailRows }) {
-  const lines = []
+export function diagramsFromTerminal({ tail, tailRows }: TerminalScreen): string[] {
+  const lines: string[] = []
   for (const [index, line] of tail.entries()) {
     if (tailRows?.[index]?.wrapped && lines.length) {
-      lines[lines.length - 1] += ' '.repeat(tailRows[index - 1].trailingSpaces) + line
+      lines[lines.length - 1] += ' '.repeat(tailRows[index - 1]?.trailingSpaces ?? 0) + line
     } else {
       lines.push(line)
     }
@@ -69,7 +88,7 @@ export function diagramsFromTerminal({ tail, tailRows }) {
 
     // Codex indents the source body under the Mermaid header and dedents the reply.
     const body = []
-    while (lines[index + 1]?.search(/\S/) > indent) {
+    while ((lines[index + 1]?.search(/\S/) ?? -1) > indent) {
       body.push(lines[++index].slice(indent))
     }
     const diagram = [header, ...body].join('\n').trim()

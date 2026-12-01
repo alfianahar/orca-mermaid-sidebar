@@ -4,12 +4,14 @@ Preview Mermaid diagrams from Codex and Claude Code terminal replies in Orca's r
 
 ![Mermaid Sidebar with two flowcharts from a sample terminal session](media/preview.png)
 
+[Request timing (Gantt)](media/timing.png) · [Latency over time (XY chart)](media/latency.png) · [Sequence diagram](media/sequence.png)
+
 ## Install
 
 Requires Orca Desktop 1.4.262 or later with the Orca CLI registered. On Linux outside Orca, use `orca-ide` in place of `orca`.
 
 ```sh
-orca plugin install alfianahar/orca-mermaid-sidebar@v0.2.0
+orca plugin install alfianahar/orca-mermaid-sidebar@v0.2.1
 ```
 
 Review the access Orca displays. If you approve it, rerun the exact command with the fingerprint Orca prints. Open **Mermaid Sidebar** in the right sidebar, or run:
@@ -34,10 +36,15 @@ The preview supports Codex and Claude Code sessions reported by the local Orca r
 
 ## Development
 
+Orca loads the TypeScript panel and worker directly. Node.js 22.18 or newer runs the tests, and the compiler and Node typings are development dependencies.
+
 ```sh
-orca plugin dev load .
-node --test src/*.test.mjs
+npm ci
+orca plugin types .
+npm run typecheck
+npm test
 orca plugin validate .
+orca plugin dev load .
 ```
 
 The renderer is the unmodified browser distribution from [Mermaid 12.4.0](https://www.npmjs.com/package/mermaid/v/12.4.0). See [the bundled license](vendor/MERMAID-LICENSE).
