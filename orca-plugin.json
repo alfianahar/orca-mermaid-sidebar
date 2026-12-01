@@ -1,0 +1,50 @@
+{
+  "manifestVersion": 2,
+  "id": "mermaid-sidebar",
+  "name": "Mermaid Sidebar",
+  "version": "0.2.0",
+  "description": "Follow Codex and Claude Code terminal sessions and preview Mermaid diagrams with layout, zoom, and Markdown export.",
+  "author": { "name": "alfianahar", "url": "https://github.com/alfianahar" },
+  "repository": "https://github.com/alfianahar/orca-mermaid-sidebar",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "cover": {
+    "path": "media/preview.png",
+    "alt": "Mermaid Sidebar showing two flowcharts from a sample terminal session"
+  },
+  "screenshots": [
+    {
+      "path": "media/preview.png",
+      "alt": "The Mermaid Sidebar with terminal selection, flowchart layout and zoom controls",
+      "theme": "dark"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.262"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "mermaid-sidebar",
+        "title": "Mermaid Sidebar",
+        "icon": "blocks",
+        "entry": "panel.html",
+        "ui": "html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "terminal:read"
+    }
+  ]
+}

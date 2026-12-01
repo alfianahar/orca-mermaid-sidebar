@@ -1,0 +1,79 @@
+const maxDiagramLength = 16_000
+const maxDiagrams = 8
+
+export function diagramsFromMarkdown(markdown) {
+  const diagrams = []
+  let fence
+  let start = 0
+  let offset = 0
+
+  for (const line of markdown.split('\n')) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line.replace(/\r$/, ''))
+    const nextOffset = offset + line.length + 1
+    if (marker) {
+      const [, ticks, info] = marker
+      if (!fence && (ticks[0] === '~' || !info.includes('`'))) {
+        fence = { ticks, mermaid: /^mermaid(?:\s|$)/i.test(info.trim()) }
+        start = nextOffset
+      } else if (fence && ticks[0] === fence.ticks[0] && ticks.length >= fence.ticks.length && !info.trim()) {
+        if (fence.mermaid && offset - start <= maxDiagramLength) {
+          const source = markdown.slice(start, offset).trim()
+          if (source) diagrams.push(source)
+        }
+        fence = undefined
+      }
+    }
+    if (diagrams.length === maxDiagrams) break
+    offset = nextOffset
+  }
+
+  return diagrams
+}
+
+export function latestDiagrams(entries) {
+  for (const entry of entries.toReversed()) {
+    if (entry.kind !== 'message' || entry.role !== 'assistant' || typeof entry.text !== 'string') continue
+    const diagrams = diagramsFromMarkdown(entry.text)
+    if (diagrams.length) return diagrams
+  }
+  return []
+}
+
+export function workspaceSessions(agents, workspaceId) {
+  return agents.filter((agent) =>
+    agent.kind === 'terminal' &&
+    (agent.agent === 'codex' || agent.agent === 'claude') &&
+    (agent.paneKey || agent.orcaSessionId) &&
+    typeof agent.worktreeId === 'string' &&
+    (!workspaceId || agent.worktreeId === workspaceId || `folder:${agent.worktreeId}` === workspaceId)
+  ).sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+export function diagramsFromTerminal({ tail, tailRows }) {
+  const lines = []
+  for (const [index, line] of tail.entries()) {
+    if (tailRows?.[index]?.wrapped && lines.length) {
+      lines[lines.length - 1] += ' '.repeat(tailRows[index - 1].trailingSpaces) + line
+    } else {
+      lines.push(line)
+    }
+  }
+
+  const diagrams = diagramsFromMarkdown(lines.join('\n'))
+  const marker = "This Mermaid diagram exceeds the terminal renderer's size limits."
+  for (let index = 0; index + 2 < lines.length && diagrams.length < maxDiagrams; index++) {
+    if (lines[index].trim() !== marker) continue
+    const header = lines[++index].trim()
+    const indent = lines[index].search(/\S/)
+    if (indent < 0) continue
+
+    // Codex indents the source body under the Mermaid header and dedents the reply.
+    const body = []
+    while (lines[index + 1]?.search(/\S/) > indent) {
+      body.push(lines[++index].slice(indent))
+    }
+    const diagram = [header, ...body].join('\n').trim()
+    if (body.length && diagram.length <= maxDiagramLength) diagrams.push(diagram)
+  }
+  return diagrams
+}
