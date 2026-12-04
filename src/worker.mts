@@ -107,7 +107,7 @@ export default function activate(orca: OrcaWorkerApi): void {
 
     const selectedId = selected.paneKey || selected.orcaSessionId || null
     const transcript = selected.orcaSessionId ? await readTranscript(selected.orcaSessionId, selected.state, signal) : {}
-    const sources = latestDiagrams(transcript.entries ?? [])
+    const sources = latestDiagrams(transcript.entries ?? [], selected.lastAssistantMessage)
     const screen = !sources.length && Boolean(selected.paneKey)
     return {
       workspaceId,
