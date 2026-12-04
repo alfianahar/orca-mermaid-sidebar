@@ -16,6 +16,7 @@ export type TerminalAgent = {
   worktreeId?: string | null
   workspace?: string
   title?: string | null
+  lastAssistantMessage?: string | null
   updatedAt?: number
 }
 export type WorkspaceAgent = TerminalAgent & { worktreeId: string }
@@ -49,7 +50,11 @@ export function diagramsFromMarkdown(markdown: string): string[] {
   return diagrams
 }
 
-export function latestDiagrams(entries: TranscriptEntry[]): string[] {
+export function latestDiagrams(entries: TranscriptEntry[], latestReply?: string | null): string[] {
+  // Orca's transcript command can truncate an entry in the middle of a diagram.
+  const fromReply = diagramsFromMarkdown(latestReply ?? '')
+  if (fromReply.length) return fromReply
+
   for (const entry of entries.toReversed()) {
     if (entry.kind !== 'message' || entry.role !== 'assistant' || typeof entry.text !== 'string') continue
     const diagrams = diagramsFromMarkdown(entry.text)

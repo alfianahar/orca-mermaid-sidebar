@@ -2,6 +2,17 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { diagramsFromMarkdown, diagramsFromTerminal, latestDiagrams, workspaceSessions } from './transcript.mts'
 
+test('uses the complete latest reply when the transcript cuts off a second diagram', () => {
+  const first = 'flowchart TD\nA --> B'
+  const second = 'sequenceDiagram\nA->>B: Ready'
+  const fence = '```'
+  const excerpt = `${fence}mermaid\n${first}\n${fence}\n\n${fence}mermaid\nsequenceDiagram\n`
+  const history = [{ kind: 'message', role: 'assistant', text: excerpt }]
+
+  assert.deepEqual(latestDiagrams(history, `${excerpt}A->>B: Ready\n${fence}`), [first, second])
+  assert.deepEqual(latestDiagrams(history, 'A later reply without a diagram.'), [first])
+})
+
 test('extracts complete Mermaid fences without reading examples inside other code blocks', () => {
   const markdown = [
     '````markdown', '```mermaid', 'ignored', '```', '````',
