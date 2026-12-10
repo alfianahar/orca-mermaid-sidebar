@@ -5,11 +5,12 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import type { OrcaWorkerApi } from 'orca/worker'
-import { diagramsFromTerminal, latestDiagrams, workspaceSessions } from './transcript.mts'
+import { diagramHistory, diagramsFromTerminal, latestDiagrams, workspaceSessions } from './transcript.mts'
+import { readLocalTranscript } from './local-transcript.mts'
 import { activePaneKeys, followActiveAgent } from './terminal-layout.mts'
 import type { Preview } from './contracts.mts'
 import type { LayoutNode } from './terminal-layout.mts'
-import type { TerminalAgent, TerminalScreen, TranscriptEntry, WorkspaceAgent } from './transcript.mts'
+import type { DiagramReply, TerminalAgent, TerminalScreen, TranscriptEntry, WorkspaceAgent } from './transcript.mts'
 
 type CliReply<Result> = { ok: true; result: Result } | { ok: false; error?: { code?: string } }
 type Transcript = { entries?: TranscriptEntry[]; state?: string }
@@ -23,6 +24,16 @@ const linuxAppImageCli = join(homedir(), '.local', 'bin', 'orca-ide')
 const cli = process.platform === 'linux'
   ? (existsSync(linuxAppImageCli) ? linuxAppImageCli : 'orca-ide')
   : 'orca'
+
+function fitHistory(replies: DiagramReply[]): DiagramReply[] {
+  // shortcut: panel replies allow 1 MiB of JSON; open the session log for longer histories.
+  let remaining = 768 * 1024
+  for (const [index, reply] of replies.entries()) {
+    remaining -= Buffer.byteLength(JSON.stringify(reply)) + 1
+    if (remaining < 0) return replies.slice(0, index)
+  }
+  return replies
+}
 
 function orcaRead<Result>(args: string[], signal: AbortSignal): Promise<Result>
 function orcaRead<Result>(args: string[], signal: AbortSignal, optionalError: string): Promise<Result | null>
@@ -106,23 +117,31 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!selected) return { workspaceId, activePanes, sessions, selectedId: null, diagrams: [], working: false }
 
     const selectedId = selected.paneKey || selected.orcaSessionId || null
-    const transcript = selected.orcaSessionId ? await readTranscript(selected.orcaSessionId, selected.state, signal) : {}
-    const sources = latestDiagrams(transcript.entries ?? [], selected.lastAssistantMessage)
-    const screen = !sources.length && Boolean(selected.paneKey)
+    const history = input?.history === true
+    const transcript = selected.orcaSessionId ? await readTranscript(selected.orcaSessionId, selected.state, history, signal) : {}
+    let sources = history ? [] : latestDiagrams(transcript.entries ?? [], selected.lastAssistantMessage)
+    const saved = history || !sources.length ? await readLocalTranscript(selected, signal) : null
+    if (!history && !sources.length) sources = saved?.[0]?.diagrams.slice(0, 8) ?? []
+    const replies = history ? fitHistory(saved ?? diagramHistory(transcript.entries ?? [], selected.lastAssistantMessage)) : undefined
+    const historyLog = saved && replies ? (saved.length === replies.length ? 'full' : 'limited') : undefined
+    const screen = !sources.length && !replies?.length && Boolean(selected.paneKey)
     return {
       workspaceId,
       activePanes,
       sessions,
       selectedId,
       diagrams: screen ? await previewTerminal(orca, selected, signal) : sources,
+      ...(replies ? { replies } : {}),
+      ...(historyLog ? { historyLog } : {}),
       screen,
       working: transcript.state === 'working' || selected.state === 'working'
     }
   })
 }
 
-async function readTranscript(sessionId: string, state: string | undefined, signal: AbortSignal): Promise<Transcript> {
-  const args = ['agent', 'read', '--id', sessionId, '--limit', '30']
+async function readTranscript(sessionId: string, state: string | undefined, history: boolean, signal: AbortSignal): Promise<Transcript> {
+  // shortcut: Orca cuts transcript entries and caps reads at 100, use a picked session log for full history.
+  const args = ['agent', 'read', '--id', sessionId, '--limit', history ? '100' : '30']
   let transcript = await orcaRead<Transcript>(args, signal, 'transcript_unavailable')
   // Orca can report completion before the agent flushes its response to disk.
   if (state === 'done') {

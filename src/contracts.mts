@@ -1,9 +1,13 @@
+import type { DiagramReply } from './transcript.mts'
+
 export type Preview = {
   workspaceId: string | null
   activePanes: string[]
   sessions: { id: string; label: string }[]
   selectedId: string | null
   diagrams: string[]
+  replies?: DiagramReply[]
+  historyLog?: 'full' | 'limited'
   working: boolean
   screen?: boolean
 }
@@ -15,6 +19,7 @@ type PreviewInput = {
   previousWorkspaceId?: string | null
   previousSelectedId?: string | null
   focusOnly?: boolean
+  history?: boolean
 }
 
 declare module 'orca' {

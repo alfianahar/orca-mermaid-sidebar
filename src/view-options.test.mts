@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { activePaneKeys, followActiveAgent } from './terminal-layout.mts'
 import { diagramsFromMarkdown } from './transcript.mts'
-import { diagramMarkdown, orientDiagram } from './view-options.mts'
+import { diagramMarkdown, diagramTitle, orientDiagram } from './view-options.mts'
 
 test('follows a changed active tab, retains an unchanged split, and matches the active leaf', () => {
   const group = (tabId: string, activeLeafId: string) => ({ type: 'group' as const, activeTabId: tabId, tabs: [{ tabId, activeLeafId }] })
@@ -28,4 +28,12 @@ test('overrides only the flowchart header while preserving its frontmatter and s
 test('exports fenced Mermaid that round-trips even if a diagram contains backticks', () => {
   const diagrams = ['flowchart TD\nA --> B', 'flowchart LR\nA["```"] --> B']
   assert.deepEqual(diagramsFromMarkdown(diagramMarkdown(diagrams)), diagrams)
+})
+
+test('uses authored titles and descriptive fallbacks for diagram disclosures', () => {
+  assert.equal(diagramTitle('---\r\ntitle: "Request routing"\r\n---\r\nflowchart LR\r\nA --> B', 0), 'Request routing')
+  assert.equal(diagramTitle('%% comment\nsequenceDiagram\naccTitle: Queue worker\nA->>B: Send', 0), 'Queue worker')
+  assert.equal(diagramTitle('gantt\n  title Request timing', 0), 'Request timing')
+  assert.equal(diagramTitle('flowchart LR\nA["Intake"] --> B[Process]', 0), 'Flowchart · Intake')
+  assert.equal(diagramTitle('stateDiagram-v2\n[*] --> Ready', 1), 'State diagram 2')
 })
