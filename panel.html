@@ -76,6 +76,14 @@
     @container mermaid-panel (min-width: 42rem) {
       .toolbar { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     }
+    .history-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-block-start: 7px;
+    }
+    #mode, #diagram-style { inline-size: auto; }
+    #history-actions:not([hidden]) { display: contents; }
     .visually-hidden {
       position: absolute;
       inline-size: 1px;
@@ -102,7 +110,7 @@
     #export { border-color: transparent; background: transparent; color: var(--accent); }
     #export:disabled { color: var(--muted); }
     button:enabled:hover, #export:enabled:hover { background: var(--accent-wash); }
-    :is(button, select, summary, .diagram-viewport):focus-visible {
+    :is(button, select, summary, .diagram-viewport, #preview-canvas):focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
@@ -110,16 +118,33 @@
     #status:empty, #export-status:empty { margin: 0; }
     #diagrams {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-      gap: 14px;
+      gap: 8px;
       margin-block-start: 10px;
     }
+    .diagram-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    :is(.reply, .diagram) {
+      min-inline-size: 0;
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      background: var(--sheet);
+    }
+    :is(.reply, .diagram) > summary {
+      padding: 8px 11px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    :is(.reply, .diagram) > summary:hover { color: var(--accent); }
+    .reply > .diagram-grid { padding: 0 8px 8px; }
+    .diagram[open] > summary { border-block-end: 1px solid var(--divider); }
     figure {
       min-inline-size: 0;
       align-self: start;
       margin: 0;
-      border: 1px solid var(--divider);
-      border-radius: 11px;
       background: var(--sheet);
     }
     .diagram-viewport {
@@ -127,8 +152,6 @@
       max-block-size: min(65vh, 38rem);
       padding: 16px;
       background: var(--sheet) radial-gradient(var(--grid-dot) 0.75px, transparent 0.75px) 0 0 / 16px 16px;
-      border-start-start-radius: 10px;
-      border-start-end-radius: 10px;
     }
     .diagram-viewport img {
       display: block;
@@ -140,12 +163,67 @@
     main[data-fit] .diagram-viewport img { max-inline-size: 100%; }
     figcaption, .render-error { margin: 0; padding: 7px 11px; }
     figcaption { border-block-start: 1px solid var(--divider); color: var(--muted); font-size: 0.8125rem; }
+    .diagram-actions { display: flex; justify-content: flex-end; margin-block-end: 5px; }
     summary { cursor: pointer; min-block-size: 24px; }
     pre {
       margin: 8px 0 0;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       font: 0.8rem/1.5 var(--orca-font-mono, monospace);
+    }
+    #diagram-preview {
+      --gutter: clamp(20px, 6vmin, 72px);
+      inline-size: calc(100% - var(--gutter));
+      block-size: calc(100% - var(--gutter));
+      max-inline-size: none;
+      max-block-size: none;
+      padding: 0;
+      color: var(--ink);
+      background: var(--sheet);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    #diagram-preview[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    #diagram-preview:modal { overscroll-behavior: contain; }
+    #diagram-preview::backdrop {
+      background: rgb(15 19 32 / 55%);
+      backdrop-filter: blur(7px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .preview-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 13px;
+      border-block-end: 1px solid var(--divider);
+    }
+    #preview-title { font: 650 1rem/1.25 var(--orca-font-sans, system-ui, sans-serif); }
+    .preview-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .preview-tools form { margin: 0; }
+    #preview-zoom { min-inline-size: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
+    #preview-status { margin: 0; color: var(--muted); font-size: 0.8125rem; }
+    #preview-status:empty { display: none; }
+    #preview-canvas {
+      min-inline-size: 0;
+      min-block-size: 0;
+      overflow: hidden;
+      background: var(--sheet) radial-gradient(var(--grid-dot) 1px, transparent 1px) 0 0 / 20px 20px;
+      padding: 18px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    #preview-canvas[data-dragging] { cursor: grabbing; }
+    #preview-image {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      pointer-events: none;
     }
   </style>
 </head>
@@ -179,11 +257,46 @@
           </select>
         </div>
       </div>
+      <div class="history-controls">
+        <label class="visually-hidden" for="mode">Diagram history</label>
+        <select id="mode">
+          <option value="latest">Latest</option>
+          <option value="history">History</option>
+        </select>
+        <label class="visually-hidden" for="diagram-style">Diagram style</label>
+        <select id="diagram-style">
+          <option value="classic">Technical</option>
+          <option value="handDrawn">Sketch</option>
+          <option value="neo">Cartoon</option>
+        </select>
+        <div id="history-actions" hidden>
+          <button type="button" id="open-log">Open session log…</button>
+          <input type="file" id="session-log" aria-label="Session log" accept=".jsonl" hidden>
+          <button type="button" id="close-log" hidden>Back to live session</button>
+        </div>
+      </div>
     </header>
     <p id="export-status" role="status"></p>
     <p id="status" role="status"></p>
     <section id="diagrams" aria-label="Mermaid diagrams"></section>
   </main>
+  <dialog id="diagram-preview" aria-labelledby="preview-title">
+    <header class="preview-header">
+      <h1 id="preview-title"></h1>
+      <div class="preview-tools">
+        <button type="button" id="preview-out" aria-label="Zoom out">−</button>
+        <span id="preview-zoom" aria-label="Preview zoom">100%</span>
+        <button type="button" id="preview-in" aria-label="Zoom in">+</button>
+        <button type="button" id="preview-fit">Fit</button>
+        <button type="button" id="preview-fullscreen" hidden>Full screen</button>
+        <form method="dialog"><button autofocus>Close</button></form>
+      </div>
+      <p id="preview-status" role="status"></p>
+    </header>
+    <div id="preview-canvas" tabindex="0" role="region" aria-label="Diagram canvas. Use the arrow keys to pan.">
+      <img id="preview-image" alt="" draggable="false">
+    </div>
+  </dialog>
   <script src="./vendor/mermaid.min.js"></script>
   <script type="module" src="./src/panel.mts"></script>
 </body>

@@ -2,20 +2,25 @@
   "manifestVersion": 2,
   "id": "mermaid-sidebar",
   "name": "Mermaid Sidebar",
-  "version": "0.2.1",
-  "description": "Follow Codex and Claude Code terminal sessions and preview Mermaid diagrams with layout, zoom, and Markdown export.",
+  "version": "0.3.0",
+  "description": "Preview Mermaid diagrams from Codex and Claude Code terminals. Browse session history, switch diagram styles, and open a canvas with zoom and pan.",
   "author": { "name": "alfianahar", "url": "https://github.com/alfianahar" },
   "repository": "https://github.com/alfianahar/orca-mermaid-sidebar",
   "license": "MIT",
   "icon": "media/icon.png",
   "cover": {
-    "path": "media/preview.png",
-    "alt": "Mermaid Sidebar showing two flowcharts from a sample terminal session"
+    "path": "media/cover.png",
+    "alt": "Mermaid Sidebar on a mint background beside a colorful flowchart that turns terminal replies into diagrams"
   },
   "screenshots": [
     {
       "path": "media/preview.png",
-      "alt": "The Mermaid Sidebar with terminal selection, flowchart layout and zoom controls",
+      "alt": "Mermaid Sidebar showing a Sketch flowchart and a sequence diagram in titled accordions",
+      "theme": "dark"
+    },
+    {
+      "path": "media/expanded-preview.png",
+      "alt": "A Cartoon flowchart open in the expanded preview with pan, zoom and fit controls",
       "theme": "dark"
     },
     {
